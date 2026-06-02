@@ -12,18 +12,28 @@ app.use(express.json()); // فعال کردن قابلیت خواندن اطلا
 // این خط باعث می‌شود تمام فایل‌های داخل پوشه public (مثل index.html, styles.css, کدهای js) مستقیماً روی دامنه اصلی لود شوند.
 app.use(express.static('public'));
 
-// ۳. مسیر اختصاصی برای ارتباط با هوش مصنوعی Claude
+// ۳. مسیر اختصاصی برای ارتباط با هوش مصنوعی Claude (حالت دوگانه: آنلاین/دمو)
 app.post('/api/claude', async (req, res) => {
   try {
-    // دریافت اطلاعات ارسال شده از تابع callClaude در فرانت‌اَند
     const { systemPrompt, userPrompt, maxTokens } = req.body;
 
-    // ارسال درخواست به سرور اصلی Anthropic با استفاده از کلید مخفی در سرور
+    // بررسی اینکه آیا کلید واقعی تنظیم شده است یا خیر
+    const hasInvalidKey = !process.env.ANTHROPIC_API_KEY || 
+                          process.env.ANTHROPIC_API_KEY.includes('your_actual_api_key') || 
+                          process.env.ANTHROPIC_API_KEY === '';
+
+    // اگر کلید وجود نداشت، مستقیم پیام حالت دمو (FALLBACK) را می‌فرستیم تا فرانت‌اَند کرش نکند
+    if (hasInvalidKey) {
+      console.log("کلید هوش مصنوعی یافت نشد. برنامه روی حالت دمو (Fallback) اجرا می‌شود.");
+      return res.json({ content: [{ text: "FALLBACK_MODE" }] });
+    }
+
+    // اگر کلید وجود داشت، درخواست به کلود فرستاده می‌شود
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': process.env.ANTHROPIC_API_KEY, // کلید کاملاً امن است و کاربر آن را نمی‌بیند
+        'x-api-key': process.env.ANTHROPIC_API_KEY,
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
@@ -34,19 +44,18 @@ app.post('/api/claude', async (req, res) => {
       }),
     });
 
-    // اگر سرور Anthropic خطایی داد، آن را به فرانت‌اَند پاس می‌دهیم
     if (!response.ok) {
-      const errorData = await response.json();
-      return res.status(response.status).json(errorData);
+      // اگر در پاسخ کلود خطایی بود (مثلاً کلید اشتباه بود)، باز هم حالت دمو را فعال میکنیم
+      return res.json({ content: [{ text: "FALLBACK_MODE" }] });
     }
 
-    // گرفتن پاسخ موفقیت‌آمیز و فرستادن آن برای فرانت‌اَند
     const data = await response.json();
     res.json(data);
 
   } catch (error) {
-    console.error('سرور با خطا مواجه شد:', error);
-    res.status(500).json({ error: 'خطای داخلی سرور در ارتباط با هوش مصنوعی' });
+    console.error('خطا در سرور:', error);
+    // در صورت قطعی اینترنت یا هر خطایی، باز هم فرانت‌اَند به دمو متصل می‌شود
+    res.json({ content: [{ text: "FALLBACK_MODE" }] });
   }
 });
 
