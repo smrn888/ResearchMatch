@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ResearchMatch — AI PhD Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body onload="render()">
+<div class="app" id="app">
+
+  <nav>
+    <div class="nav-logo">
+      <div class="logo-icon">R</div>
+      ResearchMatch
+    </div>
+    <div class="nav-steps" id="nav-steps"></div>
+    <div class="mvp-badge">MVP Demo</div>
+  </nav>
+
+  <main id="main-content"></main>
+
+</div>
+
+  <script src="state.js"></script>
+  <script src="page-upload.js"></script>
+  <script src="page-analyze.js"></script>
+  <script src="page-results.js"></script>
+  <script src="page-generate.js"></script>
+  <script src="app.js"></script> <script>
+    // این کد مطمئن می‌شود که به محض لود شدن تمام اسکریپت‌ها، رندر اولیه اجرا می‌شود
+    document.addEventListener("DOMContentLoaded", () => {
+      if (typeof render === "function") {
+        render();
+      }
+    });
+  </script>
+</body>
+</html>
